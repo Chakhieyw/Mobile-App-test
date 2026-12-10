@@ -3,9 +3,10 @@ import 'package:flutter_application_1/core/widgets/app_card.dart';
 import 'package:flutter_application_1/core/widgets/app_page_layout.dart';
 import 'package:flutter_application_1/core/widgets/app_primary_button.dart';
 import 'package:flutter_application_1/core/widgets/app_text_field.dart';
+import 'package:flutter_application_1/features/auth/data/auth_service.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// หน้าเปลี่ยนรหัสผ่าน (มี validation)
+/// หน้าเปลี่ยนรหัสผ่าน
 class ChangePasswordPage extends StatefulWidget {
   const ChangePasswordPage({super.key});
 
@@ -39,15 +40,20 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
     }
 
     setState(() => _isSubmitting = true);
-    await Future<void>.delayed(const Duration(milliseconds: 800));
+    final result = await AuthService.instance.changePassword(
+      currentPassword: _currentController.text,
+      newPassword: _newController.text,
+    );
     if (!mounted) {
       return;
     }
-
     setState(() => _isSubmitting = false);
+
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('เปลี่ยนรหัสผ่านเรียบร้อย'),
+      SnackBar(
+        content: Text(
+          result.isSuccess ? 'เปลี่ยนรหัสผ่านเรียบร้อย' : result.message!,
+        ),
         behavior: SnackBarBehavior.floating,
       ),
     );

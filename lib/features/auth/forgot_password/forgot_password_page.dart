@@ -1,7 +1,9 @@
+import 'package:flutter_application_1/core/utils/validators.dart';
 import 'package:flutter_application_1/core/widgets/app_page_layout.dart';
 import 'package:flutter_application_1/core/widgets/app_primary_button.dart';
 import 'package:flutter_application_1/core/widgets/app_text_field.dart';
 import 'package:flutter_application_1/core/widgets/auth_intro.dart';
+import 'package:flutter_application_1/features/auth/data/auth_service.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// หน้า "ลืมรหัสผ่าน" — ตั้งรหัสผ่านใหม่
@@ -13,13 +15,42 @@ class ForgotPasswordPage extends StatefulWidget {
 }
 
 class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
+  final _formKey = GlobalKey<FormState>();
+  final _passwordController = TextEditingController();
+  final _confirmController = TextEditingController();
+
   bool _obscureNew = true;
   bool _obscureConfirm = true;
+  bool _isSubmitting = false;
 
-  void _onSubmit() {
+  @override
+  void dispose() {
+    _passwordController.dispose();
+    _confirmController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _onSubmit() async {
+    FocusScope.of(context).unfocus();
+    if (!(_formKey.currentState?.validate() ?? false)) {
+      return;
+    }
+
+    setState(() => _isSubmitting = true);
+    final result = await AuthService.instance.resetPassword(
+      newPassword: _passwordController.text,
+      confirmPassword: _confirmController.text,
+    );
+    if (!mounted) {
+      return;
+    }
+    setState(() => _isSubmitting = false);
+
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('ยืนยันรหัสผ่านใหม่ — ยังไม่ได้เชื่อมต่อระบบ'),
+      SnackBar(
+        content: Text(
+          result.isSuccess ? 'ตั้งรหัสผ่านใหม่เรียบร้อย' : result.message!,
+        ),
         behavior: SnackBarBehavior.floating,
       ),
     );
@@ -30,6 +61,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
     final colorScheme = Theme.of(context).colorScheme;
 
     return AuthPageLayout(
+      formKey: _formKey,
       children: [
         const SizedBox(height: 4),
         Padding(
@@ -72,9 +104,11 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
         AppTextField(
           label: 'รหัสผ่านใหม่',
           hintText: 'กรอกรหัสผ่านใหม่',
+          controller: _passwordController,
           obscureText: _obscureNew,
           textInputAction: TextInputAction.next,
           prefixIcon: const Icon(Icons.lock_outline, size: 18),
+          validator: Validators.password,
           onToggleObscure: () {
             setState(() => _obscureNew = !_obscureNew);
           },
@@ -84,9 +118,12 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
         AppTextField(
           label: 'ยืนยันรหัสผ่านใหม่',
           hintText: 'ยืนยันรหัสผ่านใหม่',
+          controller: _confirmController,
           obscureText: _obscureConfirm,
           textInputAction: TextInputAction.done,
           prefixIcon: const Icon(Icons.lock_outline, size: 18),
+          validator: (value) =>
+              Validators.confirmPassword(value, _passwordController.text),
           onFieldSubmitted: (_) => _onSubmit(),
           onToggleObscure: () {
             setState(() => _obscureConfirm = !_obscureConfirm);
@@ -94,7 +131,11 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
         ),
         const SizedBox(height: 24),
 
-        AppPrimaryButton(label: 'ยืนยัน', onPressed: _onSubmit),
+        AppPrimaryButton(
+          label: 'ยืนยัน',
+          isLoading: _isSubmitting,
+          onPressed: _onSubmit,
+        ),
       ],
     );
   }

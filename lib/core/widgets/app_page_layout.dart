@@ -3,13 +3,29 @@ import 'package:material_ui/material_ui.dart';
 
 /// โครงหน้ากลางสำหรับฟอร์มที่อยู่บนพื้นหลังปกติ (Login / Register / ลืมรหัสผ่าน)
 class AuthPageLayout extends StatelessWidget {
-  const AuthPageLayout({super.key, required this.children});
+  const AuthPageLayout({super.key, required this.children, this.formKey});
 
   final List<Widget> children;
+
+  /// ถ้ากำหนด จะห่อเนื้อหาทั้งหมดด้วย `Form` ให้
+  final GlobalKey<FormState>? formKey;
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+
+    Widget content = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: children,
+    );
+
+    if (formKey != null) {
+      content = Form(
+        key: formKey,
+        autovalidateMode: AutovalidateMode.onUserInteraction,
+        child: content,
+      );
+    }
 
     return Scaffold(
       backgroundColor: colorScheme.surface,
@@ -19,10 +35,7 @@ class AuthPageLayout extends StatelessWidget {
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: children,
-              ),
+              child: content,
             ),
           ),
         ),
